@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>朝のルーティン</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    h1 {
+      text-align: center;
+    }
+    .routine {
+      background: white;
+      padding: 15px;
+      margin: 10px 0;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 18px;
+    }
+    .left {
+      display: flex;
+      align-items: center;
+    }
+    input[type="checkbox"] {
+      transform: scale(1.4);
+      margin-right: 15px;
+    }
+    .deleteBtn {
+      background: #ff4d4d;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    #addArea {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+    }
+    #addInput {
+      flex: 1;
+      padding: 10px;
+      font-size: 16px;
+    }
+    #addBtn, #resetBtn {
+      padding: 12px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background: #007bff;
+      color: white;
+    }
+    #resetBtn {
+      width: 100%;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>朝のルーティン</h1>
+
+  <div id="routineList"></div>
+
+  <div id="addArea">
+    <input id="addInput" type="text" placeholder="ルーティンを追加">
+    <button id="addBtn">追加</button>
+  </div>
+
+  <button id="resetBtn">チェックをリセット</button>
+
+  <script>
+    // ---------------------------
+    // データの読み込み
+    // ---------------------------
+    function loadRoutines() {
+      const data = localStorage.getItem("routines");
+      return data ? JSON.parse(data) : [];
+    }
+
+    function saveRoutines(routines) {
+      localStorage.setItem("routines", JSON.stringify(routines));
+    }
+
+    // ---------------------------
+    // 自動リセット（毎朝）
+    // ---------------------------
+    function autoReset() {
+      const lastDate = localStorage.getItem("lastDate");
+      const today = new Date().toLocaleDateString("ja-JP");
+
+      if (lastDate !== today) {
+        const routines = loadRoutines();
+        routines.forEach(r => r.checked = false);
+        saveRoutines(routines);
+        localStorage.setItem("lastDate", today);
+      }
+    }
+
+    // ---------------------------
+    // 画面に表示
+    // ---------------------------
+    function render() {
+      const routines = loadRoutines();
+      const routineList = document.getElementById("routineList");
+      routineList.innerHTML = "";
+
+      routines.forEach((routine, index) => {
+        const div = document.createElement("div");
+        div.className = "routine";
+
+        div.innerHTML = `
+          <div class="left">
+            <input type="checkbox" id="chk${index}" ${routine.checked ? "checked" : ""}>
+            <label for="chk${index}">${routine.name}</label>
+          </div>
+          <button class="deleteBtn" id="del${index}">削除</button>
+        `;
+
+        routineList.appendChild(div);
+
+        // チェック変更
+        document.getElementById("chk" + index).addEventListener("change", (e) => {
+          routines[index].checked = e.target.checked;
+          saveRoutines(routines);
+        });
+
+        // 削除ボタン
+        document.getElementById("del" + index).addEventListener("click", () => {
+          routines.splice(index, 1);
+          saveRoutines(routines);
+          render();
+        });
+      });
+    }
+
+    // ---------------------------
+    // ルーティン追加
+    // ---------------------------
+    document.getElementById("addBtn").addEventListener("click", () => {
+      const input = document.getElementById("addInput");
+      const name = input.value.trim();
+      if (!name) return;
+
+      const routines = loadRoutines();
+      routines.push({ name: name, checked: false });
+      saveRoutines(routines);
+
+      input.value = "";
+      render();
+    });
+
+    // ---------------------------
+    // 手動リセット
+    // ---------------------------
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      const routines = loadRoutines();
+      routines.forEach(r => r.checked = false);
+      saveRoutines(routines);
+      render();
+    });
+
+    // 初期処理
+    autoReset();
+    render();
+  </script>
+
+</body>
+</html>
